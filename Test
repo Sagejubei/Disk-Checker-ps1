@@ -1,0 +1,39 @@
+# Define a mandatory parameter for the drive letter to be scanned
+param(
+    [Parameter(Mandatory=$true)]
+    [string]$DriveLetter
+)
+
+# Create a unique log file name using the current date and time
+$logFile = "$(Get-Date -Format 'yyyyMMdd_HHmmss')_CHKDSK_Report.txt"
+
+# Inform the user that the scan is starting 
+Write-Host "RUnning CHKDSK on drive $DriveLetter. This may take some time..."
+
+# Run the chkdsk command with the /scan parameter
+chkdsk $DriveLetter /scan 
+
+# Interpret the exit code from chkdsk
+$interpretation = switch ($LASTEXITCODE) {
+    0 { "No errors found. Your disk is in good health!" }
+    1 { "Errors were found and fixed. It's recommended to run another scan to confirm." }
+    2 { "Disk cleanup performed. Some old or unnecessary files may have been removed." }
+    3 { "An error occurred during the scan. Please check the system logs for more details" }
+    4 { "Errors were found but not all were fixed. Manual intervention may be required." }
+    default { "Unexpected exit code. Please review the system logs for more information." }
+}
+
+# Generate the report using a here-string
+$report = @"
+CHKDSK Scan Report
+Date: $(Get-Date)
+Drive Scanned: $DriveLetter
+Exit Code: $LASTEXITCODE
+Interpretation: $interpretation
+"@
+
+# Display the repoirt and save it to the log file
+$report | Tee-Object $logFile
+
+# Inform the user where the detailed report has been saved
+Write-Host "`nDetailed report saved to: $logFile" -ForegroundColor Cyan
